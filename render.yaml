@@ -1,0 +1,30 @@
+# Render Blueprint for the backend. The frontend is deployed on Vercel.
+services:
+  - type: web
+    name: campus-bites-backend
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:socket_app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: CORS_ORIGINS
+        value: https://campus-bites-navy.vercel.app
+      # Render creates a random secret
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for these when the Blueprint is created
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: CREW_SIGNUP_CODE
+        sync: false
+      - key: MANAGEMENT_SIGNUP_CODE
+        sync: false
+# Optional settings (email, Razorpay, Gemini) are listed in backend/.env.example.
+# Add them in the Render dashboard.
