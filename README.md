@@ -1,7 +1,13 @@
 # Canteen Management System - Campus Bites
 An advanced, real-time platform that streamlines canteen operations for universities, allowing students to order food seamlessly and vendors to manage orders efficiently with AI-powered recommendations and automated payments.
 
+## Demo Video
+[![Campus Bites demo: ordering, crew dashboard, AI Nutritionist and analytics](docs/demo.gif)](docs/demo.mp4)
+
+▶️ **[Watch the full demo with voice-over](docs/demo.mp4)** (1 min 48 s, captions included). It shows a student ordering, the crew preparing the order, live tracking, the AI Nutritionist and the management dashboard. The narration is an AI voice, and all data shown is demo data.
+
 ## Table of Contents
+- [Demo Video](#demo-video)
 - [Quick Start](#quick-start)
 - [Overview](#overview)
 - [Application URLs](#application-urls)
