@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { getErrorMessage } from '@/utils/api';
 
-const API = (process.env.REACT_APP_API_URL || 'http://localhost:8001/api').replace('/api', '') + '/api/assignment';
+const API = '/assignment';
 const EMPTY = { id: '', name: '', location: '', operatingHours: '', status: 'Open' };
 
 export default function CanteenMasterPage() {
@@ -13,24 +13,24 @@ export default function CanteenMasterPage() {
     const [editMode, setEditMode] = useState(false);
 
     const notify = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
-    const load = () => axios.get(`${API}/canteens`).then(r => setRows(r.data)).catch(() => { });
+    const load = () => api.get(`${API}/canteens`).then(r => setRows(r.data)).catch(() => { });
     useEffect(() => { load(); }, []);
 
     const handleInsert = async () => {
-        try { await axios.post(`${API}/canteens`, form); notify('✅ Canteen inserted!'); setForm(EMPTY); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.post(`${API}/canteens`, form); notify('✅ Canteen inserted!'); setForm(EMPTY); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleUpdate = async () => {
-        try { await axios.put(`${API}/canteens/${form.id}`, form); notify('✅ Canteen updated!'); setForm(EMPTY); setEditMode(false); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.put(`${API}/canteens/${form.id}`, form); notify('✅ Canteen updated!'); setForm(EMPTY); setEditMode(false); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleDelete = async (id) => {
         if (!window.confirm(`Delete canteen ${id}?`)) return;
-        try { await axios.delete(`${API}/canteens/${id}`); notify('✅ Deleted!'); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.delete(`${API}/canteens/${id}`); notify('✅ Deleted!'); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleSearch = async () => {
-        try { const r = await axios.get(`${API}/canteens/${searchId}`); setSearchResult(r.data); }
+        try { const r = await api.get(`${API}/canteens/${searchId}`); setSearchResult(r.data); }
         catch { setSearchResult(null); notify('❌ Not found'); }
     };
     const startEdit = (row) => { setForm(row); setEditMode(true); };

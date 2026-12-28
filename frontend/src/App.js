@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import api from '@/utils/api';
+import ProtectedRoute from "@/components/ProtectedRoute";
 import "@/App.css";
 
 // Import pages
@@ -28,7 +29,6 @@ import SpendingReportPage from "@/pages/forms/SpendingReportPage";
 import UserActivityLogPage from "@/pages/forms/UserActivityLogPage";
 
 // Student
-import StudentRegister from "@/pages/student/Register";
 import StudentDashboard from "@/pages/student/Dashboard";
 import CanteenView from "@/pages/student/CanteenView";
 import Cart from "@/pages/student/Cart";
@@ -38,11 +38,9 @@ import SpendingAnalytics from "@/pages/student/SpendingAnalytics";
 import AIRecommendations from "@/pages/student/AIRecommendations";
 
 // Crew
-import CrewSignup from "@/pages/crew/Signup";
 import CrewDashboard from "@/pages/crew/Dashboard";
 
 // Management
-import ManagementSignup from "@/pages/management/Signup";
 import ManagementDashboard from "@/pages/management/Dashboard";
 import MenuManagement from "@/pages/management/MenuManagement";
 
@@ -77,42 +75,50 @@ function App() {
           <Route path="/management/signup" element={<Navigate to="/signup?tab=management" replace />} />
 
           {/* Student Routes */}
-          <Route path="/student/dashboard" element={<StudentDashboard />} />
-          <Route path="/student/canteen/:canteenId" element={<CanteenView />} />
-          <Route path="/student/cart" element={<Cart />} />
-          <Route path="/student/checkout" element={<OrderPage />} />
-          <Route path="/student/orders/tracking" element={<OrderTracking />} />
-          <Route path="/student/orders/history" element={<OrderHistory />} />
-          <Route path="/student/spending" element={<SpendingAnalytics />} />
-          <Route path="/student/ai-recommendations" element={<AIRecommendations />} />
-          <Route path="/student/nutrition-goal" element={<ProteinGoalPage />} />
+          <Route element={<ProtectedRoute role="student" />}>
+            <Route path="/student/dashboard" element={<StudentDashboard />} />
+            <Route path="/student/canteen/:canteenId" element={<CanteenView />} />
+            <Route path="/student/cart" element={<Cart />} />
+            <Route path="/student/checkout" element={<Navigate to="/student/cart" replace />} />
+            <Route path="/student/orders/tracking" element={<OrderTracking />} />
+            <Route path="/student/orders/history" element={<OrderHistory />} />
+            <Route path="/student/spending" element={<SpendingAnalytics />} />
+            <Route path="/student/ai-recommendations" element={<AIRecommendations />} />
+            <Route path="/student/nutrition-goal" element={<ProteinGoalPage />} />
+          </Route>
 
           {/* Crew Routes */}
-          <Route path="/crew/dashboard" element={<CrewDashboard />} />
+          <Route element={<ProtectedRoute role="crew" />}>
+            <Route path="/crew/dashboard" element={<CrewDashboard />} />
+          </Route>
 
           {/* Management Routes */}
-          <Route path="/management/dashboard" element={<ManagementDashboard />} />
-          <Route path="/management/menu" element={<MenuManagement />} />
-          <Route path="/management/menu/add" element={<MenuItemPage />} />
+          <Route element={<ProtectedRoute role="management" />}>
+            <Route path="/management/dashboard" element={<ManagementDashboard />} />
+            <Route path="/management/menu" element={<MenuManagement />} />
+            <Route path="/management/menu/add" element={<Navigate to="/management/menu" replace />} />
+          </Route>
 
           {/* Assignment Forms */}
-          <Route path="/forms" element={<FormsIndex />} />
-          <Route path="/forms/menu-items" element={<MenuItemPage />} />
-          <Route path="/forms/students" element={<StudentMasterPage />} />
-          <Route path="/forms/canteens" element={<CanteenMasterPage />} />
-          <Route path="/forms/orders" element={<OrderPage />} />
-          <Route path="/forms/wellness-queries" element={<WellnessQueryPage />} />
-          <Route path="/forms/recommendation-logs" element={<RecommendationLogPage />} />
-          <Route path="/forms/recommendation-feedback" element={<RecommendationFeedbackPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/forms" element={<FormsIndex />} />
+            <Route path="/forms/menu-items" element={<MenuItemPage />} />
+            <Route path="/forms/students" element={<StudentMasterPage />} />
+            <Route path="/forms/canteens" element={<CanteenMasterPage />} />
+            <Route path="/forms/orders" element={<OrderPage />} />
+            <Route path="/forms/wellness-queries" element={<WellnessQueryPage />} />
+            <Route path="/forms/recommendation-logs" element={<RecommendationLogPage />} />
+            <Route path="/forms/recommendation-feedback" element={<RecommendationFeedbackPage />} />
 
-          {/* My Module Forms */}
-          <Route path="/forms/management-accounts" element={<ManagementAccountPage />} />
-          <Route path="/forms/crew-members" element={<CrewMemberPage />} />
-          <Route path="/forms/user-accounts" element={<UserAccountPage />} />
-          <Route path="/forms/crew-order-assignments" element={<CrewOrderAssignmentPage />} />
-          <Route path="/forms/spending-budgets" element={<SpendingBudgetPage />} />
-          <Route path="/forms/spending-reports" element={<SpendingReportPage />} />
-          <Route path="/forms/user-activity-logs" element={<UserActivityLogPage />} />
+            {/* My Module Forms */}
+            <Route path="/forms/management-accounts" element={<ManagementAccountPage />} />
+            <Route path="/forms/crew-members" element={<CrewMemberPage />} />
+            <Route path="/forms/user-accounts" element={<UserAccountPage />} />
+            <Route path="/forms/crew-order-assignments" element={<CrewOrderAssignmentPage />} />
+            <Route path="/forms/spending-budgets" element={<SpendingBudgetPage />} />
+            <Route path="/forms/spending-reports" element={<SpendingReportPage />} />
+            <Route path="/forms/user-activity-logs" element={<UserActivityLogPage />} />
+          </Route>
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />

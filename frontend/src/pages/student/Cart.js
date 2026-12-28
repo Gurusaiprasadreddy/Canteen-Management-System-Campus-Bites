@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShoppingCart, Trash2, Plus, Minus, ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import api from '@/utils/api';
+import api, { getErrorMessage } from '@/utils/api';
 import { getAuth } from '@/utils/auth';
-import { getCart, updateCartItemQuantity, removeFromCart, clearCart, getCartTotal, addToCart } from '@/utils/cart';
+import { getCart, updateCartItemQuantity, removeFromCart, clearCart, getCartTotal, addToCartWithConfirm, syncCartWithMenu } from '@/utils/cart';
 import { toast } from 'sonner';
 import SuccessCelebration from '@/components/SuccessCelebration';
 import EmptyState from '@/components/EmptyState';
@@ -24,7 +24,23 @@ export default function Cart() {
       return;
     }
     setCart(getCart());
+    refreshCart();
   }, [user?.user_id, navigate]);
+
+  // Saved carts can be days old, so check prices and stock against the menu
+  const refreshCart = async () => {
+    const canteenId = getCart()[0]?.canteen_id;
+    if (!canteenId) return;
+    try {
+      const { data } = await api.get(`/menu/${canteenId}`);
+      const { cart: current, removed, priceChanged } = syncCartWithMenu(data);
+      setCart(current);
+      if (removed.length > 0) toast.warning(`No longer available: ${removed.join(', ')}`);
+      if (priceChanged) toast.info('Some prices in your cart were updated');
+    } catch (error) {
+      console.error('Failed to refresh cart', error);
+    }
+  };
 
   const handleUpdateQuantity = (itemId, newQuantity) => {
     const updatedCart = updateCartItemQuantity(itemId, newQuantity);
@@ -72,7 +88,7 @@ export default function Cart() {
         total_amount: total
       });
 
-      const { razorpay_order_id, razorpay_key_id, token_number, order_id, test_mode } = orderResponse.data;
+      const { razorpay_order_id, razorpay_key_id, token_number, order_id, test_mode, amount } = orderResponse.data;
 
       // If test mode, simulate payment immediately
       if (test_mode) {
@@ -96,7 +112,7 @@ export default function Cart() {
         // Real Razorpay mode
         const options = {
           key: razorpay_key_id,
-          amount: total * 100,
+          amount: Math.round(amount * 100),
           currency: 'INR',
           name: 'Campus Bites',
           description: `Order for ${cart.length} items`,
@@ -121,6 +137,9 @@ export default function Cart() {
             email: user.email || '',
             contact: ''
           },
+          modal: {
+            ondismiss: () => toast.info('Payment not completed. You can pay within 10 minutes from Order History.')
+          },
           theme: {
             color: '#f97316'
           }
@@ -131,21 +150,8 @@ export default function Cart() {
       }
     } catch (error) {
       console.error("Order creation failed:", error);
-      let errorMessage = 'Failed to create order';
-
-      if (error.response?.data?.detail) {
-        const detail = error.response.data.detail;
-        if (Array.isArray(detail)) {
-          // Pydantic validation error
-          errorMessage = detail.map(err => `${err.loc.join('.')}: ${err.msg}`).join(', ');
-        } else if (typeof detail === 'object') {
-          errorMessage = JSON.stringify(detail);
-        } else {
-          errorMessage = detail;
-        }
-      }
-
-      toast.error(errorMessage);
+      toast.error(getErrorMessage(error, 'Failed to create order'));
+      refreshCart();
     } finally {
       setLoading(false);
     }
@@ -174,14 +180,14 @@ export default function Cart() {
   };
 
   const handleAddRecommendation = (item) => {
-    addToCart(item, 1);
+    if (!addToCartWithConfirm(item)) return;
     toast.success(`${item.name} added to cart`);
     setCart(getCart());
   };
 
   const total = getCartTotal();
 
-  if (cart.length === 0) {
+  if (cart.length === 0 && !showSuccess) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-orange-50 to-white">
         <EmptyState

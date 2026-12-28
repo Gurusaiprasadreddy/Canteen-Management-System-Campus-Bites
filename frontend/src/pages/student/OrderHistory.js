@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { History, ArrowLeft, Trash2, CheckSquare, Square, X, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import api from '@/utils/api';
+import api, { getErrorMessage } from '@/utils/api';
 import { getAuth } from '@/utils/auth';
 import { toast } from 'sonner';
 import RateOrderModal from '@/components/forms/RateOrderModal';
@@ -81,7 +81,7 @@ export default function OrderHistory() {
 
         const options = {
           key: paymentConfig.razorpay_key_id,
-          amount: order.total_amount * 100,
+          amount: Math.round(order.total_amount * 100),
           currency: 'INR',
           name: 'Campus Bites',
           description: `Order #${order.token_number}`,
@@ -113,7 +113,8 @@ export default function OrderHistory() {
       }
     } catch (error) {
       console.error(error);
-      toast.error('Payment failed');
+      toast.error(getErrorMessage(error, 'Payment failed'));
+      fetchOrders();
     } finally {
       setProcessingPayment(null);
     }
@@ -159,10 +160,11 @@ export default function OrderHistory() {
     if (!window.confirm(`Delete ${selectedIds.size} selected orders?`)) return;
 
     try {
-      await api.post('/orders/batch-delete', {
+      const { data } = await api.post('/orders/batch-delete', {
         order_ids: Array.from(selectedIds)
       });
-      toast.success('Selected orders deleted');
+      const kept = selectedIds.size - data.count;
+      toast.success(`${data.count} orders removed${kept > 0 ? `. ${kept} active orders were kept` : ''}`);
       fetchOrders();
       setIsSelectionMode(false);
       setSelectedIds(new Set());
@@ -175,8 +177,8 @@ export default function OrderHistory() {
     if (!window.confirm('Are you sure you want to delete ALL order history?')) return;
 
     try {
-      await api.delete('/orders/my');
-      toast.success('History cleared');
+      const { data } = await api.delete('/orders/my');
+      toast.success(`${data.count} finished orders removed from history`);
       fetchOrders();
     } catch (error) {
       toast.error('Failed to clear history');

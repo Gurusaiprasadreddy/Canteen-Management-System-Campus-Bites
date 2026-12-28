@@ -27,13 +27,11 @@ filelock==3.20.1
 flake8==7.3.0
 frozenlist==1.8.0
 fsspec==2025.12.0
-google-ai-generativelanguage
 google-api-core
 google-api-python-client
 google-auth
 google-auth-httplib2
 google-genai
-google-generativeai
 googleapis-common-protos
 grpcio
 grpcio-status

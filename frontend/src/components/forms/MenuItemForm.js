@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import api, { getErrorMessage } from '@/utils/api';
 
 const MenuItemForm = () => {
     const [formData, setFormData] = useState({
@@ -17,9 +18,8 @@ const MenuItemForm = () => {
 
     // Fetch data from backend on mount
     useEffect(() => {
-        fetch('http://localhost:8001/api/assignment/menu-items')
-            .then(res => res.json())
-            .then(data => {
+        api.get('/assignment/menu-items')
+            .then(({ data }) => {
                 setItems(data);
                 setDisplayedItems(data);
             })
@@ -41,19 +41,7 @@ const MenuItemForm = () => {
                 const newId = formData.id || Date.now().toString();
                 const newItem = { ...formData, id: newId };
 
-                const res = await fetch('http://localhost:8001/api/assignment/menu-items', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(newItem)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error inserting item");
-                    return;
-                }
-
-                const created = await res.json();
+                const { data: created } = await api.post('/assignment/menu-items', newItem);
                 const updatedItems = [...items, created];
                 setItems(updatedItems);
                 setDisplayedItems(updatedItems);
@@ -65,19 +53,7 @@ const MenuItemForm = () => {
                 const newId = formData.id || targetId;
                 const updatedItem = { ...formData, id: newId };
 
-                const res = await fetch(`http://localhost:8001/api/assignment/menu-items/${targetId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(updatedItem)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error updating item");
-                    return;
-                }
-
-                const returned = await res.json();
+                const { data: returned } = await api.put(`/assignment/menu-items/${targetId}`, updatedItem);
                 const updated = items.map(item => item.id === targetId ? returned : item);
                 setItems(updated);
                 setDisplayedItems(updated);
@@ -85,15 +61,7 @@ const MenuItemForm = () => {
                 setFormData({ id: '', name: '', price: '', prepTime: '', itemType: 'Veg' });
 
             } else if (action === 'delete') {
-                const res = await fetch(`http://localhost:8001/api/assignment/menu-items/${formData.id}`, {
-                    method: 'DELETE'
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error deleting item");
-                    return;
-                }
+                await api.delete(`/assignment/menu-items/${formData.id}`);
 
                 const remaining = items.filter(item => item.id !== formData.id);
                 setItems(remaining);
@@ -115,15 +83,12 @@ const MenuItemForm = () => {
 
             } else if (action === 'display') {
                 // Optionally re-fetch from backend to sync
-                const res = await fetch('http://localhost:8001/api/assignment/menu-items');
-                if (res.ok) {
-                    const data = await res.json();
-                    setItems(data);
-                    setDisplayedItems(data);
-                }
+                const { data } = await api.get('/assignment/menu-items');
+                setItems(data);
+                setDisplayedItems(data);
             }
         } catch (err) {
-            setErrorMsg(`Network error: ${err.message}`);
+            setErrorMsg(getErrorMessage(err));
         }
     };
 

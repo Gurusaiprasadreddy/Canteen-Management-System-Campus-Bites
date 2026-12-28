@@ -33,31 +33,28 @@ Access the apps:
 
 ## Overview
 ### Features
-#### For Students & Staff
-- **Smart Ordering**: Browse menus, customize items, and add to cart for instant checkout.
-- **Real-Time Tracking**: Get live updates on order status (Pending, Preparing, Ready, Picked Up) via WebSockets.
-- **AI Recommendations**: Personalized meal suggestions based on purchase history and popular items.
-- **Digital Payments**: Secure integration with Stripe/Razorpay for cashless transactions.
-- **Feedback & Ratings**: Rate meals and provide feedback to canteens.
+#### For Students
+- **Ordering**: Browse menus, add to cart and check out. One order goes to one canteen.
+- **Real-Time Tracking**: Live order status (Requested, Preparing, Ready, Completed) via WebSockets.
+- **AI Meal Planner**: AI Nutritionist chat (suggests dishes from the live menu, answers nutrition questions, remembers follow-ups such as "veg only" or "something else"), weekly diet plan and protein planner. Uses Gemini when configured, rules otherwise.
+- **Spending Analytics**: Daily, weekly and monthly totals, by category and flavour.
+- **Ratings**: Rate completed orders.
 
-#### For Canteens (Vendors)
-- **Order Dashboard**: Accept, reject, and update the status of active orders in real-time.
-- **Menu Management**: Add, update, or remove food items and mark them as out of stock instantly.
-- **Financial Analytics**: Track daily earnings, popular items, and total orders completed.
-- **Profile Configuration**: Set opening/closing hours and operational status.
+#### For Canteen Crew
+- **Order Dashboard**: Accept, reject and progress orders in real time. Opens on your own canteen; switch to any other from the header.
+- **Token Verification**: Verify a student's token at pickup.
 
-#### For Admins
-- **Global Dashboard**: Monitor system activity, user growth, and total revenue across all canteens.
-- **User & Vendor Management**: Approve new canteens, manage student accounts, and suspend users if necessary.
-- **System Settings**: Configure platform-wide rules, payment gateway settings, and notifications.
+#### For Management
+- **Analytics**: Revenue, top items, peak hours, frequent combos (Apriori) and insights, per canteen or overall.
+- **Menu Management**: Add, edit, restock, disable or delete items.
 
 ### 📚 Documentation
 | Document | Description |
 |---|---|
 | `README.md` | System architecture and setup instructions |
 | `frontend/README.md` | Specific frontend guidelines and UI structure |
-| `backend/test_results.txt` | Latest testing outputs and coverage |
-| `PAYMENT_TESTING_GUIDE.md` | Guide for testing Stripe & Razorpay workflows |
+| `backend/.env.example` | Every backend setting, with comments |
+| `PAYMENT_TESTING_GUIDE.md` | Guide for testing payments |
 | `auth_testing.md` | Testing strategies for JWT Authentication |
 
 ### Tech Stack
@@ -67,14 +64,14 @@ Access the apps:
 | Backend API | FastAPI + Motor (MongoDB Async) + Uvicorn |
 | Database | MongoDB |
 | Real-time Updates | Socket.IO (Python & Client) |
-| Payment Gateway | Stripe / Razorpay |
-| AI Integration | Google GenAI / LiteLLM / OpenAI |
+| Payment Gateway | Razorpay (simulated by default) |
+| AI Integration | Google Gemini + Apriori (mlxtend) |
 
 ## Application URLs
 | Application | Local URL | Description |
 |---|---|---|
 | Backend API | `http://localhost:8001/docs` | FastAPI Server & Swagger Interactive Docs |
-| Frontend App | `http://localhost:3000` | Web App for Students, Canteens, and Admins |
+| Frontend App | `http://localhost:3000` | Web App for Students, Crew, and Management |
 | Database | `mongodb://localhost:27017` | Local MongoDB Connection (if used) |
 
 ## Running the Application
@@ -118,22 +115,29 @@ npm start
 App available at: `http://localhost:3000`
 
 ## Environment Variables
-Create a `.env` file in the `backend/` directory based on required variables.
-| Variable | Description | Example |
+Copy `backend/.env.example` to `backend/.env` and fill it in. The main ones:
+| Variable | Required | Description |
 |---|---|---|
-| `MONGODB_URL` | MongoDB connection string | `mongodb://localhost:27017` |
-| `JWT_SECRET` | Secret for encoding JWT tokens | `your-super-secret-key-here` |
-| `STRIPE_API_KEY` | Secret Key for Stripe checkout | `sk_test_...` |
-| `RAZORPAY_API_KEY` | API Key for Razorpay checkout | `rzp_test_...` |
-| `AI_API_KEY` | Key for AI features (OpenAI/Google) | `your-api-key-here` |
+| `MONGO_URL`, `DB_NAME` | Yes | MongoDB connection and database name |
+| `JWT_SECRET` | Yes | Long random value. The server refuses to start without one |
+| `CORS_ORIGINS` | In production | Frontend URLs, comma separated, e.g. `https://your-app.vercel.app`. `*` is ignored |
+| `CREW_SIGNUP_CODE`, `MANAGEMENT_SIGNUP_CODE` | For staff signup | Invite codes. Signup is disabled while they are empty |
+| `EMAIL_FROM` + `BREVO_API_KEY` (or `SMTP_*`) | In production | Sends student OTPs. Without them OTPs print in the backend terminal. Render's free plan blocks SMTP, so use Brevo there |
+| `RAZORPAY_ENABLED`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | No | Real payments; simulated unless enabled |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | No | AI replies |
+
+The frontend needs `REACT_APP_BACKEND_URL` (in `frontend/.env`, or in Vercel), e.g. `https://your-api.onrender.com`.
 
 ## Testing
 ### Backend (FastAPI & Pytest)
+Needs MongoDB running locally. Tests use a temporary database and never the one in `.env`
+(set `TEST_MONGO_URL` if yours is not on `localhost:27017`).
 ```powershell
 cd backend
-# Run Pytest tests
+.\venv\Scripts\Activate.ps1
 pytest
 ```
+
 ### Frontend (React / Jest)
 ```powershell
 cd frontend
@@ -148,15 +152,15 @@ cd backend
 .\venv\Scripts\Activate.ps1
 python seed_data.py
 ```
-*Note: Make sure your MongoDB service is running before executing.*
+⚠️ **This deletes all canteens, menu items, orders, crew and management accounts in the database set in `.env`.** Do not run it on a live database.
 
 ### Default Credentials (After Seeding)
-| Role | Email | Password |
+| Role | Login | Password |
 |---|---|---|
-| Admin | admin@campusbites.com | admin123 |
-| Canteen | canteen1@example.com | canteen123 |
-| Canteen | canteen2@example.com | canteen123 |
-| Student | student1@example.com | student123 |
+| Management (all) | canteenmanager@amrita.edu | admin123 |
+| Management | sopanam-admin@amrita.edu / mba-admin@amrita.edu / samudra-admin@amrita.edu | sopanam123 / mba123 / samudra123 |
+| Crew | crew-sopanam@campusbites.com / crew-mba@campusbites.com / crew-samudra@campusbites.com | crew123 |
+| Student | CB.SC.U4CSE23001 | test123 |
 
 ⚠️ **Change these credentials in production environments!**
 
@@ -165,20 +169,20 @@ FastAPI auto-generates interactive API documentation natively.
 Access it via: **`http://localhost:8001/docs`**
 
 Core API route groupings include:
-- `POST /auth/login` (Authentication)
+- `POST /auth/{student|crew|management}/login` (Authentication)
 - `GET /canteens` (Browse vendors)
 - `GET /menu/{canteen_id}` (Browse items)
 - `POST /orders` (Place an order)
-- `PATCH /orders/{order_id}/status` (Update order status - Canteen only)
+- `PATCH /orders/{order_id}/status` (Update order status - crew only)
 
 ## Development Guidelines
 ### App Screens
-- **Auth**: Login, Register (Student/Vendor), Forgot Password
-- **Student**: Home (Dashboard), Canteen Menus, Item Details, Cart, Checkout, Order History
-- **Canteen**: Active Orders, Menu Editor, Financials, Profile Settings
-- **Admin**: Global Overview, Manage Canteens, Manage Users
+- **Auth**: Login, Signup (students verify by OTP, staff need an invite code)
+- **Student**: Dashboard, Canteen Menu, Cart, Order Tracking, Order History, Spending, AI Meal Planner
+- **Crew**: Order Dashboard
+- **Management**: Analytics Dashboard, Menu Management
 
 ## Important Notes
 - **WebSockets**: The platform heavily relies on Socket.IO for real-time notifications about order state progression.
-- **Payment Modes**: The logic can toggle between Razorpay / Stripe depending on the user's region or platform preferences.
-- **AI Integrations**: Requires setting appropriate provider API keys in the `.env` file for generating recommendations.
+- **Payments**: Simulated unless `RAZORPAY_ENABLED=true`. Unpaid orders are cancelled after 10 minutes and their stock is returned. Refunds for cancelled paid orders are manual.
+- **Time zone**: "Today" and peak hours use `APP_TIMEZONE` (default `Asia/Kolkata`).

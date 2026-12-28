@@ -28,7 +28,7 @@ Pop-Location
 Write-Host "Starting Servers..." -ForegroundColor Green
 
 # Start Backend in a new process
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\backend'; .\venv\Scripts\Activate.ps1; uvicorn server:socket_app --host 0.0.0.0 --port 8001 --reload"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\backend'; .\venv\Scripts\Activate.ps1; uvicorn server:socket_app --host 0.0.0.0 --port 8001 --reload --reload-exclude venv"
 
 # Start Frontend in a new process
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\frontend'; npm start"

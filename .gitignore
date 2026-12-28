@@ -81,3 +81,5 @@ android-sdk/ -e
 # Environment files
 *.env
 *.env.*
+!.env.example
+backend/menu_images_backup_*.json

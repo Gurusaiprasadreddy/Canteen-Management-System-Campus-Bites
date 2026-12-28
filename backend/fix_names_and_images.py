@@ -3,6 +3,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from food_images import find_food_image
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -11,8 +12,6 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-BASE_IMAGE_DIR = ROOT_DIR / "static" / "food_images"
-BASE_URL = "http://localhost:8001"
 
 # ─── Name fixes: old name → correct name ──────────────────────────────────────
 NAME_FIXES = {
@@ -38,38 +37,6 @@ NAME_FIXES = {
     "Ghee Filter Coffee":     "Filter Coffee",
     "Ghee Lime Juice":        "Lime Juice",
 }
-
-# ─── Image helpers ────────────────────────────────────────────────────────────
-def determine_image(name: str) -> str | None:
-    """Return a /static/... URL if a matching image file exists."""
-    term = name.lower().strip()
-
-    # 1. Exact match: "masala tea" → "masala tea.jpg"
-    for ext in (".jpg", ".jpeg", ".png"):
-        p = BASE_IMAGE_DIR / f"{term}{ext}"
-        if p.exists():
-            return f"{BASE_URL}/static/food_images/{p.name}"
-
-    # 2. No-space match: "masaladosa.jpg"
-    no_space = term.replace(" ", "")
-    for ext in (".jpg", ".jpeg", ".png"):
-        p = BASE_IMAGE_DIR / f"{no_space}{ext}"
-        if p.exists():
-            return f"{BASE_URL}/static/food_images/{p.name}"
-
-    # 3. Fuzzy: term appears inside filename or vice-versa
-    try:
-        for fname in os.listdir(BASE_IMAGE_DIR):
-            if not fname.lower().endswith((".jpg", ".jpeg", ".png")):
-                continue
-            base = os.path.splitext(fname)[0].lower()
-            if term in base or base in term:
-                return f"{BASE_URL}/static/food_images/{fname}"
-    except Exception:
-        pass
-
-    return None  # No image found – leave existing value
-
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
 async def fix_all():
@@ -113,7 +80,7 @@ async def fix_all():
     updated = 0
     skipped = 0
     for item in items:
-        new_url = determine_image(item["name"])
+        new_url = find_food_image(item["name"])
         if new_url and new_url != item.get("image_url"):
             await db.menu_items.update_one(
                 {"_id": item["_id"]},

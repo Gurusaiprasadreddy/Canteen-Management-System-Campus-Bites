@@ -78,7 +78,7 @@ export default function ManagementDashboard() {
         api.get(`/management/analytics/daily-summary${params}`),
         api.get(`/management/analytics/peak-hours${params}`),
         api.get(`/management/analytics/combos${params}`),
-        api.post('/management/ai-insights'),
+        api.post(`/management/ai-insights${params}`),
         api.get(`/management/analytics/weekly-revenue${params}`)
       ]);
       setRevenue(revenueRes.data);
@@ -110,7 +110,7 @@ export default function ManagementDashboard() {
   // Derived data
   const peakHoursData = peakHours?.peak_hours
     ? Object.entries(peakHours.peak_hours)
-        .map(([time, count]) => ({ time: `${time}:00`, orders: count }))
+        .map(([time, count]) => ({ time, orders: count }))
         .sort((a, b) => a.time.localeCompare(b.time))
     : [];
 
@@ -123,7 +123,7 @@ export default function ManagementDashboard() {
   // Donut: order status from daily summary vs total
   const orderStatusData = [
     { name: 'Completed Today', value: dailySummary?.total_orders || 0, color: '#10b981' },
-    { name: 'Total Orders', value: Math.max(0, (revenue?.total_orders || 0) - (dailySummary?.total_orders || 0)), color: '#3b82f6' },
+    { name: 'Completed Earlier', value: Math.max(0, (revenue?.total_orders || 0) - (dailySummary?.total_orders || 0)), color: '#3b82f6' },
   ].filter(d => d.value > 0);
 
   if (loading) {

@@ -3,15 +3,16 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Utensils, Sparkles, TrendingUp, Clock, Shield, Smartphone, X, Code2, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/utils/config";
 
 export default function Landing() {
   const [showDevelopers, setShowDevelopers] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
 
   const developers = [
-    { name: "B. Guru Sai Prasad", image: "http://localhost:8001/static/Team Members/Guru.jpg", link: "https://gurusaiprasadreddy.github.io/my-website/" },
-    { name: "N. Surya Tejeswar", image: "http://localhost:8001/static/Team Members/Surya.jpg", link: "https://surya-8143.github.io/Portfolio/" },
-    { name: "P.M Radha Krishna", image: "http://localhost:8001/static/Team Members/Radha Krishna.jpg" }
+    { name: "B. Guru Sai Prasad", image: getImageUrl("/static/Team Members/Guru.jpg"), link: "https://gurusaiprasadreddy.github.io/my-website/" },
+    { name: "N. Surya Tejeswar", image: getImageUrl("/static/Team Members/Surya.jpg"), link: "https://surya-8143.github.io/Portfolio/" },
+    { name: "P.M Radha Krishna", image: getImageUrl("/static/Team Members/Radha Krishna.jpg") }
   ];
   const features = [
     {

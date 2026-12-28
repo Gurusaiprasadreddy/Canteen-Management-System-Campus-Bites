@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { getErrorMessage } from '@/utils/api';
 
-const API = (process.env.REACT_APP_API_URL || 'http://localhost:8001/api').replace('/api', '') + '/api/assignment';
+const API = '/assignment';
 
 const EMPTY = { id: '', name: '', rollNo: '', email: '', canteenPreference: 'sopanam' };
 
@@ -14,35 +14,35 @@ export default function StudentMasterPage() {
     const [editMode, setEditMode] = useState(false);
 
     const notify = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
-    const load = () => axios.get(`${API}/students`).then(r => setRows(r.data)).catch(() => { });
+    const load = () => api.get(`${API}/students`).then(r => setRows(r.data)).catch(() => { });
 
     useEffect(() => { load(); }, []);
 
     const handleInsert = async () => {
         try {
-            await axios.post(`${API}/students`, form);
+            await api.post(`${API}/students`, form);
             notify('✅ Student inserted!'); setForm(EMPTY); load();
-        } catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        } catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
 
     const handleUpdate = async () => {
         try {
-            await axios.put(`${API}/students/${form.id}`, form);
+            await api.put(`${API}/students/${form.id}`, form);
             notify('✅ Student updated!'); setForm(EMPTY); setEditMode(false); load();
-        } catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        } catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
 
     const handleDelete = async (id) => {
         if (!window.confirm(`Delete student ${id}?`)) return;
         try {
-            await axios.delete(`${API}/students/${id}`);
+            await api.delete(`${API}/students/${id}`);
             notify('✅ Deleted!'); load();
-        } catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        } catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
 
     const handleSearch = async () => {
         try {
-            const r = await axios.get(`${API}/students/${searchId}`);
+            const r = await api.get(`${API}/students/${searchId}`);
             setSearchResult(r.data);
         } catch { setSearchResult(null); notify('❌ Not found'); }
     };

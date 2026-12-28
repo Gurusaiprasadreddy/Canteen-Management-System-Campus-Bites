@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { getErrorMessage } from '@/utils/api';
 
-const API = (process.env.REACT_APP_API_URL || 'http://localhost:8001/api').replace('/api', '') + '/api/assignment';
+const API = '/assignment';
 const EMPTY = { id: '', recommendationId: '', rating: 5, wasHelpful: 'Yes' };
 
 export default function RecommendationFeedbackPage() {
@@ -13,24 +13,24 @@ export default function RecommendationFeedbackPage() {
     const [editMode, setEditMode] = useState(false);
 
     const notify = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
-    const load = () => axios.get(`${API}/recommendation-feedback`).then(r => setRows(r.data)).catch(() => { });
+    const load = () => api.get(`${API}/recommendation-feedback`).then(r => setRows(r.data)).catch(() => { });
     useEffect(() => { load(); }, []);
 
     const handleInsert = async () => {
-        try { await axios.post(`${API}/recommendation-feedback`, { ...form, rating: Number(form.rating) }); notify('✅ Feedback recorded!'); setForm(EMPTY); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.post(`${API}/recommendation-feedback`, { ...form, rating: Number(form.rating) }); notify('✅ Feedback recorded!'); setForm(EMPTY); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleUpdate = async () => {
-        try { await axios.put(`${API}/recommendation-feedback/${form.id}`, { ...form, rating: Number(form.rating) }); notify('✅ Updated!'); setForm(EMPTY); setEditMode(false); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.put(`${API}/recommendation-feedback/${form.id}`, { ...form, rating: Number(form.rating) }); notify('✅ Updated!'); setForm(EMPTY); setEditMode(false); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleDelete = async (id) => {
         if (!window.confirm(`Delete feedback ${id}?`)) return;
-        try { await axios.delete(`${API}/recommendation-feedback/${id}`); notify('✅ Deleted!'); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.delete(`${API}/recommendation-feedback/${id}`); notify('✅ Deleted!'); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleSearch = async () => {
-        try { const r = await axios.get(`${API}/recommendation-feedback/${searchId}`); setSearchResult(r.data); }
+        try { const r = await api.get(`${API}/recommendation-feedback/${searchId}`); setSearchResult(r.data); }
         catch { setSearchResult(null); notify('❌ Not found'); }
     };
 

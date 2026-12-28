@@ -5,7 +5,7 @@ import { Utensils, Loader2, GraduationCap, HardHat, Briefcase } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api from "@/utils/api";
+import api, { getErrorMessage } from "@/utils/api";
 import { setAuth } from "@/utils/auth";
 import { toast } from "sonner";
 import "./LoginCharacters.css";
@@ -33,7 +33,8 @@ export default function SmartSignup() {
         confirmPassword: "",
         roll_number: "", // Student
         otp: "",         // Student
-        canteen_id: "sopanam" // Crew
+        canteen_id: "sopanam", // Crew
+        invite_code: "" // Crew and management
     });
 
     // Automatically select tab based on URL query parameter (e.g. ?tab=crew)
@@ -54,7 +55,7 @@ export default function SmartSignup() {
         // Reset form data when switching tabs
         setFormData({
             name: "", email: "", password: "", confirmPassword: "",
-            roll_number: "", otp: "", canteen_id: "sopanam"
+            roll_number: "", otp: "", canteen_id: "sopanam", invite_code: ""
         });
         setShowPassword(false);
         setShowOtp(false);
@@ -151,15 +152,11 @@ export default function SmartSignup() {
         setLoading(true);
 
         try {
-            await api.post('/auth/student/send-otp', { email: formData.email });
-            toast.success('OTP sent! Please check the terminal.');
+            const { data } = await api.post('/auth/student/send-otp', { email: formData.email });
+            toast.success(data.message);
             setShowOtp(true);
         } catch (error) {
-            const detail = error.response?.data?.detail;
-            const errorMessage = Array.isArray(detail)
-                ? detail.map(err => err.msg).join(', ')
-                : (detail || 'Failed to send OTP');
-            toast.error(errorMessage);
+            toast.error(getErrorMessage(error, 'Failed to send OTP'));
         } finally {
             setLoading(false);
         }
@@ -201,7 +198,8 @@ export default function SmartSignup() {
                     name: formData.name,
                     email: formData.email,
                     password: formData.password,
-                    canteen_id: formData.canteen_id
+                    canteen_id: formData.canteen_id,
+                    invite_code: formData.invite_code
                 });
                 toast.success('Account created successfully! Please login with your credentials.');
                 setTimeout(() => navigate('/login?tab=crew'), 1500);
@@ -209,17 +207,14 @@ export default function SmartSignup() {
                 await api.post('/auth/management/signup', {
                     name: formData.name,
                     email: formData.email,
-                    password: formData.password
+                    password: formData.password,
+                    invite_code: formData.invite_code
                 });
                 toast.success('Account created successfully! Please login with your credentials.');
                 setTimeout(() => navigate('/login?tab=management'), 1500);
             }
         } catch (error) {
-            const detail = error.response?.data?.detail;
-            const errorMessage = Array.isArray(detail)
-                ? detail.map(err => err.msg).join(', ')
-                : (detail || 'Signup failed');
-            toast.error(errorMessage);
+            toast.error(getErrorMessage(error, 'Signup failed'));
         } finally {
             setLoading(false);
         }
@@ -377,6 +372,22 @@ export default function SmartSignup() {
                                                 <option value="mba">MBA Canteen</option>
                                                 <option value="samudra">Samudra Canteen</option>
                                             </select>
+                                        </div>
+                                    )}
+
+                                    {activeTab !== "student" && (
+                                        <div>
+                                            <Label htmlFor="invite_code" className="text-gray-700 font-medium text-xs">Invite Code</Label>
+                                            <Input
+                                                id="invite_code"
+                                                type="text"
+                                                autoComplete="off"
+                                                placeholder="Ask your canteen administrator"
+                                                value={formData.invite_code}
+                                                onChange={handleInputChange}
+                                                className="mt-1 rounded-xl border-gray-200 focus:border-orange-500 focus:ring-orange-500"
+                                                required
+                                            />
                                         </div>
                                     )}
 

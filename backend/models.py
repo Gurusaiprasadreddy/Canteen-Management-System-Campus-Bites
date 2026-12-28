@@ -1,7 +1,12 @@
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
-from typing import List, Optional, Dict, Any
-from datetime import datetime
+from typing import List, Literal, Optional, Dict, Any
+from datetime import datetime, timezone
 import uuid
+
+
+def utc_now() -> datetime:
+    """Timezone-aware, so browsers do not mistake stored UTC times for local time."""
+    return datetime.now(timezone.utc)
 
 # User Models
 class User(BaseModel):
@@ -14,15 +19,15 @@ class User(BaseModel):
     role: str  # "student", "crew", "management"
     canteen_id: Optional[str] = None  # For crew members
     picture: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
 
 class SendOtpRequest(BaseModel):
     email: EmailStr
 
 class StudentRegister(BaseModel):
-    roll_number: str
-    password: str
-    name: str
+    roll_number: str = Field(min_length=1)
+    password: str = Field(min_length=6)
+    name: str = Field(min_length=1)
     email: EmailStr
     otp: str
 
@@ -37,14 +42,6 @@ class CrewLogin(BaseModel):
 class ManagementLogin(BaseModel):
     email: EmailStr
     password: str
-
-# Session Model
-class UserSession(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    session_token: str = Field(default_factory=lambda: f"session_{uuid.uuid4().hex}")
-    user_id: str
-    expires_at: datetime
-    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 # Canteen Model
 class Canteen(BaseModel):
@@ -82,29 +79,29 @@ class MenuItem(BaseModel):
     available: bool = True
     rating_average: float = 0.0
     rating_count: int = 0
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
 
 class MenuItemCreate(BaseModel):
     name: str
     canteen_id: str
-    price: float
+    price: float = Field(gt=0)
     nutrition: Nutrition
     ingredients: str
     allergens: str
-    stock_qty: int
+    stock_qty: int = Field(ge=0)
     category: str
-    image_url: str
+    image_url: str = ""
     veg_type: str
     prep_time: int
 
 class MenuItemUpdate(BaseModel):
     name: Optional[str] = None
     canteen_id: Optional[str] = None
-    price: Optional[float] = None
+    price: Optional[float] = Field(default=None, gt=0)
     nutrition: Optional[Nutrition] = None
     ingredients: Optional[str] = None
     allergens: Optional[str] = None
-    stock_qty: Optional[int] = None
+    stock_qty: Optional[int] = Field(default=None, ge=0)
     category: Optional[str] = None
     image_url: Optional[str] = None
     veg_type: Optional[str] = None
@@ -117,6 +114,8 @@ class OrderItem(BaseModel):
     item_name: str
     quantity: int
     price_at_order: float
+    category: Optional[str] = None
+    nutrition: Optional[Dict[str, Any]] = None
 
 class Order(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -125,20 +124,25 @@ class Order(BaseModel):
     items: List[OrderItem]
     canteen_id: str
     token_number: int
-    status: str  # "PENDING_PAYMENT", "PREPARING", "READY", "COMPLETED", "CANCELLED"
+    status: str  # "PENDING_PAYMENT", "REQUESTED", "PREPARING", "READY", "COMPLETED", "CANCELLED"
     payment_id: Optional[str] = None
     razorpay_order_id: Optional[str] = None
     razorpay_payment_id: Optional[str] = None
     total_amount: float
     is_rated: bool = False
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    stock_reserved: bool = False
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
     expires_at: datetime
 
+class OrderItemInput(BaseModel):
+    item_id: str
+    quantity: int = Field(ge=1, le=50)
+
 class OrderCreate(BaseModel):
-    items: List[OrderItem]
+    items: List[OrderItemInput]
     canteen_id: str
-    total_amount: float
+    total_amount: Optional[float] = None  # What the student saw; only used to detect price changes
 
 class OrderBatchDelete(BaseModel):
     order_ids: List[str]
@@ -153,7 +157,11 @@ class PaymentVerification(BaseModel):
 # Rating Models
 class OrderItemRating(BaseModel):
     item_id: str
-    rating: int  # 1-5
+    rating: int = Field(ge=1, le=5)
+
+class RateOrderInput(BaseModel):
+    delivery_time_rating: int = Field(ge=1, le=5)
+    items: List[OrderItemRating] = []
 
 class OrderRating(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -163,7 +171,7 @@ class OrderRating(BaseModel):
     canteen_id: str
     delivery_time_rating: int  # 1-5
     items: List[OrderItemRating]
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
 
 # AI Recommendation Models
 class AIRecommendation(BaseModel):
@@ -173,31 +181,30 @@ class AIRecommendation(BaseModel):
     recommendation_type: str  # "collaborative", "symptom", "gym"
     recommendations: List[Dict[str, Any]]
     input_data: Optional[Dict[str, Any]] = None
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=utc_now)
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+    item_ids: List[str] = []  # Dishes shown with an assistant message
 
 class SymptomInput(BaseModel):
-    symptom: str  # "stress", "headache", "fever", "cold", "tired"
+    symptom: str = Field(min_length=1, max_length=500)
     canteen_id: Optional[str] = None
+    history: List[ChatMessage] = Field(default=[], max_length=50)
 
 class GymGoalInput(BaseModel):
     goal: str  # "weight_loss", "muscle_gain", "maintenance"
     current_weight: Optional[float] = None
     target_weight: Optional[float] = None
-    protein_goal: Optional[float] = None
+    protein_goal: Optional[float] = Field(default=None, gt=0)  # grams per day
+    carbs_goal: Optional[float] = Field(default=None, gt=0)  # grams per day
+    calories_goal: Optional[float] = Field(default=None, gt=0)  # per day
     dietary_preference: Optional[str] = None
     
 class RecommendationInput(BaseModel):
     current_items: List[str] = [] # List of item names
     canteen_id: Optional[str] = None
-
-# Spending Analytics Model
-class SpendingAnalytics(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    student_id: str
-    daily_total: float = 0.0
-    weekly_total: float = 0.0
-    monthly_total: float = 0.0
-    last_updated: datetime = Field(default_factory=datetime.utcnow)
 
 # Bill Model
 class Bill(BaseModel):
@@ -207,4 +214,4 @@ class Bill(BaseModel):
     order_id: str
     amount: float
     items: List[OrderItem]
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)

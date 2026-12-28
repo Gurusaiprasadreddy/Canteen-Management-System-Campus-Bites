@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import api, { getErrorMessage } from '@/utils/api';
+
+const EMPTY_ORDER = { id: '', studentId: '', menuItemId: '', quantity: 1, status: 'Pending', instructions: '' };
 
 const OrderForm = () => {
-    const [formData, setFormData] = useState({
-        id: '',
-        menuItemId: '',
-        quantity: 1,
-        instructions: '',
-    });
+    const [formData, setFormData] = useState(EMPTY_ORDER);
 
+    const [menuItems, setMenuItems] = useState([]);
+    const [students, setStudents] = useState([]);
     const [orders, setOrders] = useState([]);
     const [displayedOrders, setDisplayedOrders] = useState([]);
     const [highlightedId, setHighlightedId] = useState(null);
@@ -15,9 +15,10 @@ const OrderForm = () => {
     const [errorMsg, setErrorMsg] = useState('');
 
     useEffect(() => {
-        fetch('http://localhost:8001/api/assignment/orders')
-            .then(res => res.json())
-            .then(data => {
+        api.get('/assignment/menu-items').then(({ data }) => setMenuItems(data)).catch(() => { });
+        api.get('/assignment/students').then(({ data }) => setStudents(data)).catch(() => { });
+        api.get('/assignment/orders')
+            .then(({ data }) => {
                 setOrders(data);
                 setDisplayedOrders(data);
             })
@@ -31,7 +32,7 @@ const OrderForm = () => {
 
     const incrementQty = (e) => {
         e.preventDefault();
-        setFormData({ ...formData, quantity: formData.quantity + 1 });
+        setFormData({ ...formData, quantity: Number(formData.quantity) + 1 });
     };
 
     const decrementQty = (e) => {
@@ -51,23 +52,11 @@ const OrderForm = () => {
                 const newId = formData.id || Date.now().toString();
                 const newOrder = { ...formData, id: newId };
 
-                const res = await fetch('http://localhost:8001/api/assignment/orders', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(newOrder)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error inserting order");
-                    return;
-                }
-
-                const created = await res.json();
+                const { data: created } = await api.post('/assignment/orders', newOrder);
                 const updated = [...orders, created];
                 setOrders(updated);
                 setDisplayedOrders(updated);
-                setFormData({ id: '', menuItemId: '', quantity: 1, instructions: '' });
+                setFormData(EMPTY_ORDER);
                 setEditingOriginalId(null);
 
             } else if (action === 'update') {
@@ -75,40 +64,20 @@ const OrderForm = () => {
                 const newId = formData.id || targetId;
                 const updatedOrder = { ...formData, id: newId };
 
-                const res = await fetch(`http://localhost:8001/api/assignment/orders/${targetId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(updatedOrder)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error updating order");
-                    return;
-                }
-
-                const returned = await res.json();
+                const { data: returned } = await api.put(`/assignment/orders/${targetId}`, updatedOrder);
                 const updated = orders.map(o => o.id === targetId ? returned : o);
                 setOrders(updated);
                 setDisplayedOrders(updated);
                 setEditingOriginalId(null);
-                setFormData({ id: '', menuItemId: '', quantity: 1, instructions: '' });
+                setFormData(EMPTY_ORDER);
 
             } else if (action === 'delete') {
-                const res = await fetch(`http://localhost:8001/api/assignment/orders/${formData.id}`, {
-                    method: 'DELETE'
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error deleting order");
-                    return;
-                }
+                await api.delete(`/assignment/orders/${formData.id}`);
 
                 const remaining = orders.filter(o => o.id !== formData.id);
                 setOrders(remaining);
                 setDisplayedOrders(remaining);
-                setFormData({ id: '', menuItemId: '', quantity: 1, instructions: '' });
+                setFormData(EMPTY_ORDER);
                 setEditingOriginalId(null);
                 setErrorMsg('');
 
@@ -122,15 +91,12 @@ const OrderForm = () => {
                 }
 
             } else if (action === 'display') {
-                const res = await fetch('http://localhost:8001/api/assignment/orders');
-                if (res.ok) {
-                    const data = await res.json();
-                    setOrders(data);
-                    setDisplayedOrders(data);
-                }
+                const { data } = await api.get('/assignment/orders');
+                setOrders(data);
+                setDisplayedOrders(data);
             }
         } catch (err) {
-            setErrorMsg(`Network error: ${err.message}`);
+            setErrorMsg(getErrorMessage(err));
         }
     };
 
@@ -144,7 +110,7 @@ const OrderForm = () => {
     };
 
     const selectOrder = (order) => {
-        setFormData(order);
+        setFormData({ ...EMPTY_ORDER, ...order });
         setEditingOriginalId(order.id);
         setErrorMsg('');
     };
@@ -192,6 +158,16 @@ const OrderForm = () => {
                     </div>
 
                     <div className="space-y-1">
+                        <label className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1">Student</label>
+                        <select name="studentId" value={formData.studentId} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all outline-none cursor-pointer">
+                            <option value="" disabled>Choose a student...</option>
+                            {students.map((student) => (
+                                <option key={student.id} value={student.id}>{student.name} ({student.rollNo})</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="space-y-1">
                         <label className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1">Select Menu Item</label>
                         <div className="relative">
                             <select
@@ -201,9 +177,9 @@ const OrderForm = () => {
                                 className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all outline-none appearance-none cursor-pointer"
                             >
                                 <option value="" disabled>Choose an item...</option>
-                                <option value="1">Masala Dosa - ₹80</option>
-                                <option value="2">Chicken Biryani - ₹150</option>
-                                <option value="3">Cold Coffee - ₹60</option>
+                                {menuItems.map((item) => (
+                                    <option key={item.id} value={item.id}>{item.name} - ₹{item.price}</option>
+                                ))}
                             </select>
                             <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -237,6 +213,15 @@ const OrderForm = () => {
                                 +
                             </button>
                         </div>
+                    </div>
+
+                    <div className="space-y-1">
+                        <label className="text-sm font-medium text-slate-700 dark:text-slate-300 ml-1">Status</label>
+                        <select name="status" value={formData.status} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all outline-none cursor-pointer">
+                            {['Pending', 'Preparing', 'Ready', 'Completed'].map((status) => (
+                                <option key={status}>{status}</option>
+                            ))}
+                        </select>
                     </div>
 
                     <div className="space-y-1">
@@ -314,6 +299,7 @@ const OrderForm = () => {
                                     <span className="text-sm bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200 px-2 py-1 rounded-md">Qty: {order.quantity}</span>
                                 </div>
                                 <div className="text-sm text-slate-500 dark:text-slate-400 flex flex-col gap-1">
+                                    <span>Student ID: {order.studentId} · {order.status}</span>
                                     <span>Menu Item ID: {order.menuItemId}</span>
                                     {order.instructions && <span>Note: {order.instructions}</span>}
                                 </div>

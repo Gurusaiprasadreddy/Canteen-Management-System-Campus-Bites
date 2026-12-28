@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { getErrorMessage } from '@/utils/api';
 
-const API = (process.env.REACT_APP_API_URL || 'http://localhost:8001/api').replace('/api', '') + '/api/assignment';
+const API = '/assignment';
 const EMPTY = { id: '', name: '', email: '', canteenAssigned: 'sopanam', accessLevel: 'Manager' };
 
 export default function ManagementAccountPage() {
@@ -13,24 +13,24 @@ export default function ManagementAccountPage() {
     const [editMode, setEditMode] = useState(false);
 
     const notify = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3000); };
-    const load = () => axios.get(`${API}/management-accounts`).then(r => setRows(r.data)).catch(() => { });
+    const load = () => api.get(`${API}/management-accounts`).then(r => setRows(r.data)).catch(() => { });
     useEffect(() => { load(); }, []);
 
     const handleInsert = async () => {
-        try { await axios.post(`${API}/management-accounts`, form); notify('✅ Management Account inserted!'); setForm(EMPTY); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.post(`${API}/management-accounts`, form); notify('✅ Management Account inserted!'); setForm(EMPTY); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleUpdate = async () => {
-        try { await axios.put(`${API}/management-accounts/${form.id}`, form); notify('✅ Updated!'); setForm(EMPTY); setEditMode(false); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.put(`${API}/management-accounts/${form.id}`, form); notify('✅ Updated!'); setForm(EMPTY); setEditMode(false); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleDelete = async (id) => {
         if (!window.confirm(`Delete management account ${id}?`)) return;
-        try { await axios.delete(`${API}/management-accounts/${id}`); notify('✅ Deleted!'); load(); }
-        catch (e) { notify('❌ ' + (e.response?.data?.detail || e.message)); }
+        try { await api.delete(`${API}/management-accounts/${id}`); notify('✅ Deleted!'); load(); }
+        catch (e) { notify('❌ ' + (getErrorMessage(e))); }
     };
     const handleSearch = async () => {
-        try { const r = await axios.get(`${API}/management-accounts/${searchId}`); setSearchResult(r.data); }
+        try { const r = await api.get(`${API}/management-accounts/${searchId}`); setSearchResult(r.data); }
         catch { setSearchResult(null); notify('❌ Not found'); }
     };
 

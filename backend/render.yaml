@@ -16,5 +16,17 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: RAZORPAY_API_KEY
+      - key: RAZORPAY_ENABLED
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: CREW_SIGNUP_CODE
+        sync: false
+      - key: MANAGEMENT_SIGNUP_CODE
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY
         sync: false

@@ -1,5 +1,8 @@
 # 💳 Razorpay Payment Testing Guide - Campus Bites
 
+> By default payments are **simulated**: checkout succeeds at once and no Razorpay window opens.
+> The steps below apply after setting `RAZORPAY_ENABLED=true` and Razorpay **test** keys in `backend/.env`.
+
 ## 🎯 How to Test Payments (Test Mode)
 
 ### **Test Cards for Success**
@@ -38,7 +41,7 @@ failure@razorpay (to test failures)
 ### **Step-by-Step:**
 
 1. **Login as Student**
-   - Go to: https://foodtech-campus-1.preview.emergentagent.com/student/login
+   - Go to: http://localhost:3000/login?tab=student
    - Roll: `CB.SC.U4CSE23001`
    - Password: `test123`
 
@@ -99,7 +102,7 @@ Result: Payment failed, order cancelled
 - [ ] Razorpay modal opens with correct amount
 - [ ] Payment success shows confetti celebration
 - [ ] Token number is displayed prominently
-- [ ] Order appears in tracking with "PREPARING" status
+- [ ] Order appears in tracking with "REQUESTED" status
 - [ ] WebSocket shows "Live" connection
 - [ ] Spending analytics updates (Daily/Weekly/Monthly)
 - [ ] Bill is saved in order history
@@ -172,4 +175,3 @@ Result: Payment failed, order cancelled
 - [x] Spending analytics updated
 - [x] Bill saved in database
 
-**All features working? You're ready for production! 🚀**

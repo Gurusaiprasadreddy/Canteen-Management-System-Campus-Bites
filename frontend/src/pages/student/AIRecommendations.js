@@ -1,33 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowLeft, Loader2, Heart, Zap, TrendingUp, Send, X, RotateCcw } from 'lucide-react';
+import { Sparkles, ArrowLeft, Loader2, Heart, Zap, TrendingUp, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import api from '@/utils/api';
 import { getAuth } from '@/utils/auth';
+import { getImageUrl } from '@/utils/config';
+import NutritionistChat from '@/components/NutritionistChat';
 import { toast } from 'sonner';
 
 export default function AIRecommendations() {
   const navigate = useNavigate();
   const { user } = getAuth();
   const [loading, setLoading] = useState(false);
-
-  const quickChips = [
-    { label: "🤕 Headache", text: "I have a headache" },
-    { label: "😰 Stressed", text: "I am feeling stressed" },
-    { label: "⚡ Low Energy", text: "I feel tired and low energy" },
-    { label: "🏋️ Post-Workout", text: "I just finished a gym workout" },
-    { label: "🤧 Cold/Flu", text: "I have a cold" }
-  ];
-
-  // Symptom chat
-  const [symptomMessages, setSymptomMessages] = useState([
-    { role: 'assistant', content: 'Hi! Tell me how you\'re feeling (e.g., stressed, headache, tired, cold, fever) and I\'ll suggest the best meals for you.' }
-  ]);
-  const [symptomInput, setSymptomInput] = useState('');
 
   // Gym goals
   const [proteinGoal, setProteinGoal] = useState('');
@@ -46,40 +34,6 @@ export default function AIRecommendations() {
       navigate('/student/login');
     }
   }, [user?.user_id, navigate]);
-
-  const handleSendSymptom = async () => {
-    if (!symptomInput.trim()) {
-      toast.error('Please describe how you\'re feeling');
-      return;
-    }
-
-    const userMessage = { role: 'user', content: symptomInput };
-    setSymptomMessages([...symptomMessages, userMessage]);
-    setSymptomInput('');
-    setLoading(true);
-
-    try {
-      const response = await api.post('/ai/recommendations/symptom', {
-        symptom: symptomInput,
-        history: symptomMessages // Send full history for context
-      });
-
-      const assistantMessage = {
-        role: 'assistant',
-        content: response.data.explanation,
-        recommendations: response.data.recommended_items,
-        avoid: response.data.avoid
-      };
-
-      setSymptomMessages(prev => [...prev, assistantMessage]);
-      toast.success('Recommendations ready!');
-    } catch (error) {
-      toast.error('Failed to get recommendations');
-      setSymptomMessages(prev => prev.slice(0, -1)); // Remove user message on error
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleGenerateDietPlan = async () => {
     if (!proteinGoal || !carbsGoal || !caloriesGoal) {
@@ -152,10 +106,7 @@ export default function AIRecommendations() {
         ? `${url}&w=500&q=80&auto=format`
         : `${url}?w=500&q=80&auto=format`;
     }
-    if (url.startsWith('http')) return url;
-
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:8001';
-    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+    return getImageUrl(url);
   };
 
   return (
@@ -186,97 +137,7 @@ export default function AIRecommendations() {
           </TabsList>
 
           <TabsContent value="symptom">
-            <div className="bg-white rounded-3xl p-6 shadow-lg border border-orange-100 h-[70vh] flex flex-col">
-              <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-orange-600" />
-                Chat with AI Nutritionist
-              </h2>
-
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                {symptomMessages.length === 0 && (
-                  <div className="text-center text-gray-500 mt-10">
-                    <Sparkles className="w-12 h-12 mx-auto text-orange-200 mb-2" />
-                    <p>Tell me how you're feeling...</p>
-                    <div className="flex flex-wrap gap-2 justify-center mt-6">
-                      {quickChips.map((chip, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => handleSendSymptom(chip.text)}
-                          className="bg-orange-50 hover:bg-orange-100 text-orange-700 px-3 py-1.5 rounded-full text-sm font-medium transition-colors border border-orange-100"
-                        >
-                          {chip.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {symptomMessages.map((msg, idx) => (
-                  <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] rounded-2xl p-4 ${msg.role === 'user' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-br-none' : 'bg-gray-100 text-gray-800 rounded-bl-none'}`}>
-                      <p className="whitespace-pre-line">{msg.content}</p>
-
-                      {msg.recommendations && msg.recommendations.length > 0 && (
-                        <div className="mt-4 space-y-2">
-                          <p className="font-bold text-sm">Recommended Items:</p>
-                          {msg.recommendations.map((rec, rIdx) => (
-                            <div key={rIdx} className="bg-white p-2 rounded-lg text-sm flex items-center justify-between cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/canteen/${rec.canteen_id}#${rec.item_id}`)}>
-                              <span className="font-semibold text-gray-700">{rec.item_name}</span>
-                              <ArrowLeft className="w-4 h-4 rotate-180 text-gray-400" />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {msg.avoid && msg.avoid.length > 0 && (
-                        <div className="mt-3">
-                          <p className="font-bold text-sm">Avoid:</p>
-                          <p className="text-sm opacity-90">{msg.avoid.join(', ')}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {loading && (
-                  <div className="flex justify-start">
-                    <div className="bg-gray-100 rounded-2xl p-4 rounded-bl-none flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
-                      <span className="text-gray-500 text-sm">Thinking...</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="p-4 border-t border-gray-100 bg-white">
-                {/* Mini Chips if history exists */}
-                {symptomMessages.length > 0 && (
-                  <div className="flex gap-2 mb-3 overflow-x-auto pb-2 scrollbar-hide">
-                    {quickChips.map((chip, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => handleSendSymptom(chip.text)}
-                        className="whitespace-nowrap bg-gray-50 hover:bg-orange-100 text-gray-600 px-3 py-1 rounded-full text-xs font-medium border border-gray-200"
-                      >
-                        {chip.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="flex gap-2">
-                  <Input
-                    value={symptomInput}
-                    onChange={(e) => setSymptomInput(e.target.value)}
-                    placeholder="Type a symptom (e.g., 'Headache', 'Stressed')"
-                    className="rounded-xl border-gray-200 focus:ring-orange-500"
-                    onKeyPress={(e) => e.key === 'Enter' && handleSendSymptom()}
-                    disabled={loading}
-                  />
-                  <Button onClick={() => handleSendSymptom()} className="rounded-xl bg-orange-600 hover:bg-orange-700 text-white" disabled={loading}>
-                    <Send className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </div >
+            <NutritionistChat />
           </TabsContent >
 
           <TabsContent value="gym">

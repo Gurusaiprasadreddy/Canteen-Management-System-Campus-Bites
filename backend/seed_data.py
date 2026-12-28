@@ -2,8 +2,9 @@ import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 from dotenv import load_dotenv
+from food_images import find_food_image, placeholder_image
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 from auth_utils import hash_password
 import requests
@@ -131,123 +132,6 @@ async def seed_database():
                  
         return menu_list
 
-    kw_images = {
-        # --- SOUTH INDIAN (Sopanam) ---
-        "Idli": "https://images.unsplash.com/photo-1589301760557-01db1b4aff85?w=500&q=80",
-        "Masala Dosa": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=500&q=80",
-        "Ghee Roast Dosa": "https://images.unsplash.com/photo-1648972052187-5121ca495d43?w=500&q=80",
-        "Rava Dosa": "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=500&q=80", 
-        "Onion Dosa": "https://images.unsplash.com/photo-1627662235941-86a02b662d98?w=500&q=80", 
-        "Uttapam": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=500&q=80",
-        "Uzhunnu Vada": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=500&q=80",
-        "Ven Pongal": "https://images.unsplash.com/photo-1610447385848-df8dbcb93368?w=500&q=80",
-        "Rava Upma": "https://images.unsplash.com/photo-1610447384918-620251755a30?w=500&q=80",
-        "Poori Bhaji": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=500&q=80",
-        "Veg Biryani": "https://images.unsplash.com/photo-1563379091339-03b47dad6a23?w=500&q=80",
-        "Tomato Rice": "https://images.unsplash.com/photo-1596560548464-f010549b84d7?w=500&q=80",
-        "Curd Rice": "https://images.unsplash.com/photo-1594041680534-e8c8cdebd659?w=500&q=80",
-        "Lemon Rice": "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=500&q=80",
-        "Sambar Rice": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&q=80",
-        "Veg Pulao": "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=500&q=80",
-        "Fried Rice": "https://images.unsplash.com/photo-1603133872878-684f208fb74b?w=500&q=80",
-        "Chapati Curry": "https://images.unsplash.com/photo-1604579278540-12628618a3e7?w=500&q=80",
-        "Veg Meals": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&q=80",
-        "Pazham Pori": "https://images.unsplash.com/photo-1629739763784-1cd5f307cdae?w=500&q=80",
-        "Mulaku Bajji": "https://images.unsplash.com/photo-1629739763784-1cd5f307cdae?w=500&q=80",
-        "Bonda": "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&q=80",
-        "Samosa": "https://images.unsplash.com/photo-1563185393-5ba15e9a4f61?w=500&q=80",
-        "Veg Cutlet": "https://images.unsplash.com/photo-1541529086526-db283c563270?w=500&q=80",
-        "Filter Coffee": "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=500&q=80",
-        "Masala Tea": "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?w=500&q=80",
-        "Horlicks": "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=500&q=80",
-        "Badam Milk": "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=500&q=80",
-        "Lime Juice": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500&q=80",
-
-        # --- NORTH INDIAN / PREMIUM (MBA) ---
-        "Aloo Paratha": "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80",
-        "Gobhi Paratha": "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80",
-        "Paneer Paratha": "https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80",
-        "Chole Bhature": "https://images.unsplash.com/photo-1626074353765-517a681e40be?w=500&q=80",
-        "Veg Sandwich": "https://images.unsplash.com/photo-1550505393-259250495393?w=500&q=80", 
-        "Pancakes": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500&q=80",
-        "Chicken Biryani": "https://images.unsplash.com/photo-1563379091339-03b47dad6a23?w=500&q=80",
-        "Butter Naan": "https://images.unsplash.com/photo-1602882298642-7065991d3dd6?w=500&q=80",
-        "Paneer Butter Masala": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=500&q=80",
-        "Chicken Tikka Masala": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=500&q=80",
-        "Dal Makhani": "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=500&q=80",
-        "Chicken Fried Rice": "https://images.unsplash.com/photo-1603133872878-684f208fb74b?w=500&q=80",
-        "Schezwan Noodles": "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=500&q=80",
-        "Chilli Chicken": "https://images.unsplash.com/photo-1525351473314-192cb91b97b0?w=500&q=80",
-        "Kadai Paneer": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=500&q=80",
-        "Chicken Roll": "https://images.unsplash.com/photo-1633504581786-316c8002b1b9?w=500&q=80",
-        "Veg Roll": "https://images.unsplash.com/photo-1509722747041-616f39b57569?w=500&q=80", 
-        "French Fries": "https://images.unsplash.com/photo-1541592106381-b31e9674c96a?w=500&q=80",
-        "Chicken Nuggets": "https://images.unsplash.com/photo-1562967914-608f82629710?w=500&q=80",
-        "Momos": "https://images.unsplash.com/photo-1626776420079-7a87dd95604a?w=500&q=80",
-        "Mango Lassi": "https://images.unsplash.com/photo-1611090123512-32b7ecb87233?w=500&q=80",
-        "Sweet Lassi": "https://images.unsplash.com/photo-1611090123512-32b7ecb87233?w=500&q=80",
-        "Cold Coffee": "https://images.unsplash.com/photo-1572442388796-11668a67e569?w=500&q=80",
-        "Chocolate Shake": "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?w=500&q=80",
-        "Oreo Shake": "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?w=500&q=80",
-        "Coke": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&q=80",
-
-        # --- TRADITIONAL (Samudra) ---
-        "Puttu Kadala": "https://images.unsplash.com/photo-1610447385848-df8dbcb93368?w=500&q=80",
-        "Appam Stew": "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=500&q=80",
-        "Idiyappam": "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=500&q=80",
-        "Thatte Idli": "https://images.unsplash.com/photo-1589301760557-01db1b4aff85?w=500&q=80",
-        "Full Meals": "https://images.unsplash.com/photo-1552611052-33e04de081de?w=500&q=80",
-        "Fish Curry Meals": "https://images.unsplash.com/photo-1559847844-5310fd19a03a?w=500&q=80",
-        "Chicken Curry": "https://images.unsplash.com/photo-1604579278540-12628618a3e7?w=500&q=80",
-        "Beef Fry": "https://images.unsplash.com/photo-1616428741366-888e22851cf2?w=500&q=80",
-        "Tapioca & Fish Curry": "https://images.unsplash.com/photo-1604152135912-04a022e23696?w=500&q=80",
-        "Chapati Dal": "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=500&q=80",
-        "Ghee Rice": "https://images.unsplash.com/photo-1594041680534-e8c8cdebd659?w=500&q=80",
-        "Fish Cutlet": "https://images.unsplash.com/photo-1541529086526-db283c563270?w=500&q=80",
-        "Chicken Cutlet": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500&q=80",
-        "Egg Puffs": "https://images.unsplash.com/photo-1605658846723-b7d54e0817df?w=500&q=80",
-        "Meat Puffs": "https://images.unsplash.com/photo-1605658846723-b7d54e0817df?w=500&q=80",
-        "Black Tea": "https://images.unsplash.com/photo-1627435601361-ec25f5b1d0e5?w=500&q=80",
-        "Black Coffee": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=500&q=80",
-        "Spiced Buttermilk": "https://images.unsplash.com/photo-1611090123512-32b7ecb87233?w=500&q=80",
-        "Fresh Lime Soda": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500&q=80",
-        "Mint Lime": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500&q=80"
-    }    
-
-    def determine_image(name, category, canteen_id):
-        base_dir = os.path.join(ROOT_DIR, "static", "food_images")
-        if not os.path.exists(base_dir):
-            return fallback_avatar(name)
-
-        term = name.lower().strip()
-        
-        # 1. Direct file match priority ("Masala Dosa" -> "masala dosa.jpg")
-        direct_match = os.path.join(base_dir, f"{term}.jpg")
-        if os.path.exists(direct_match):
-            return f"http://localhost:8001/static/food_images/{term}.jpg"
-            
-        # 2. Match without spaces ("masaladosa.jpg")
-        no_space_match = os.path.join(base_dir, f"{term.replace(' ', '')}.jpg")
-        if os.path.exists(no_space_match):
-            return f"http://localhost:8001/static/food_images/{term.replace(' ', '')}.jpg"
-            
-        # 3. Fuzzy search for term inside filename
-        try:
-            files = [f for f in os.listdir(base_dir) if f.endswith(('.jpg', '.jpeg', '.png'))]
-            for f in files:
-                file_base = os.path.splitext(f)[0].lower()
-                if term in file_base or file_base in term:
-                    return f"http://localhost:8001/static/food_images/{f}"
-        except Exception:
-            pass
-            
-        # Fallback if no matching image found locally
-        return fallback_avatar(name)
-
-    def fallback_avatar(name):
-        fallback_color = random.choice(["FF5733", "33FF57", "3357FF", "F333FF", "FF33A1", "33FFF0"])
-        return f"https://ui-avatars.com/api/?name={name.replace(' ', '+')}&background={fallback_color}&color=fff&size=500"
-
     def create_item(canteen_id, index, name, category, is_variant=False):
         # Determine price
         base_price = 30
@@ -269,7 +153,7 @@ async def seed_database():
             base_price += random.randint(10, 30)
             
         # Select Smart Image
-        img = determine_image(name, category, canteen_id)
+        img = find_food_image(name) or placeholder_image(name)
         
         return {
             "item_id": f"item_{canteen_id}_{index:03d}",
@@ -293,7 +177,7 @@ async def seed_database():
             "veg_type": veg_type,
             "prep_time": random.randint(5, 20),
             "available": True,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         }
 
     # Generate lists
@@ -322,7 +206,7 @@ async def seed_database():
             "role": "management",
             "canteen_id": None,
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "user_id": "mgmt_sopanam",
@@ -332,7 +216,7 @@ async def seed_database():
             "role": "management",
             "canteen_id": "sopanam",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "user_id": "mgmt_mba",
@@ -342,7 +226,7 @@ async def seed_database():
             "role": "management",
             "canteen_id": "mba",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "user_id": "mgmt_samudra",
@@ -352,7 +236,7 @@ async def seed_database():
             "role": "management",
             "canteen_id": "samudra",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         }
     ]
     await db.users.insert_many(management_users)
@@ -369,7 +253,7 @@ async def seed_database():
             "role": "crew",
             "canteen_id": "sopanam",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "user_id": "crew_mba",
@@ -379,7 +263,7 @@ async def seed_database():
             "role": "crew",
             "canteen_id": "mba",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         },
         {
             "user_id": "crew_samudra",
@@ -389,19 +273,36 @@ async def seed_database():
             "role": "crew",
             "canteen_id": "samudra",
             "picture": None,
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         }
     ]
     await db.users.insert_many(crew_users)
     print("✅ Crew accounts seeded")
     
+    # Seed one demo student (existing students are kept)
+    await db.users.update_one(
+        {"roll_number": "CB.SC.U4CSE23001"},
+        {"$setOnInsert": {
+            "user_id": "student_demo",
+            "roll_number": "CB.SC.U4CSE23001",
+            "email": "demo.student@campusbites.com",
+            "password_hash": hash_password("test123"),
+            "name": "Demo Student",
+            "role": "student",
+            "picture": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    print("✅ Demo student seeded")
+
     # Seed demo orders for crew dashboard
     await db.orders.delete_many({})
     from datetime import timedelta
     import random
     
     # Get some menu items for orders
-    menu_items = await db.menu_items.find().limit(10).to_list(10)
+    menu_items = await db.menu_items.find().to_list(500)
     
     demo_orders = []
     token_counter = 101
@@ -429,21 +330,21 @@ async def seed_database():
                 price = item.get('price', 50.0)
                 order_items.append({
                     "item_id": item['item_id'],
-                    "name": item['name'],
+                    "item_name": item['name'],
                     "quantity": quantity,
-                    "price": price
+                    "price_at_order": price
                 })
                 total_amount += price * quantity
             
             # Create order with different timestamps for priority testing
-            created_time = datetime.utcnow()
+            created_time = datetime.now(timezone.utc)
             if status == "REQUESTED" and i == 0:
                 # Make first REQUESTED order older (for priority highlighting)
-                created_time = datetime.utcnow() - timedelta(minutes=15)
+                created_time = datetime.now(timezone.utc) - timedelta(minutes=15)
             elif status == "PREPARING":
-                created_time = datetime.utcnow() - timedelta(minutes=8)
+                created_time = datetime.now(timezone.utc) - timedelta(minutes=8)
             elif status == "READY":
-                created_time = datetime.utcnow() - timedelta(minutes=3)
+                created_time = datetime.now(timezone.utc) - timedelta(minutes=3)
             
             order = {
                 "order_id": f"order_{uuid.uuid4().hex[:12]}",
@@ -457,8 +358,8 @@ async def seed_database():
                 "razorpay_payment_id": f"pay_{uuid.uuid4().hex[:8]}",
                 "total_amount": total_amount,
                 "created_at": created_time.isoformat(),
-                "updated_at": datetime.utcnow().isoformat(),
-                "expires_at": (datetime.utcnow() + timedelta(hours=1)).isoformat()
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
             }
             demo_orders.append(order)
             token_counter += 1
@@ -579,7 +480,7 @@ async def seed_database():
             # Spread over last 30 days for realistic time distribution
             days_ago = random.randint(0, 30)
             hours_ago = random.randint(0, 23)
-            created_time = datetime.utcnow() - timedelta(days=days_ago, hours=hours_ago)
+            created_time = datetime.now(timezone.utc) - timedelta(days=days_ago, hours=hours_ago)
 
             historical_orders.append({
                 "order_id": f"order_hist_{uuid.uuid4().hex[:12]}",
@@ -613,6 +514,7 @@ async def seed_database():
     print("1. Sopanam Crew: crew-sopanam@campusbites.com / crew123")
     print("2. MBA Crew: crew-mba@campusbites.com / crew123")
     print("3. Samudra Crew: crew-samudra@campusbites.com / crew123")
+    print("\n🎓 Student Login: CB.SC.U4CSE23001 / test123 (new databases only)")
 
 if __name__ == "__main__":
     asyncio.run(seed_database())
