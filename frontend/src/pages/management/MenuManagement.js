@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import api from '@/utils/api';
+import api, { getErrorMessage } from '@/utils/api';
 import { getAuth } from '@/utils/auth';
 import { toast } from 'sonner';
 
@@ -53,10 +53,7 @@ export default function MenuManagement() {
 
   const fetchData = async () => {
     try {
-      const [canteensRes, itemsRes] = await Promise.all([
-        api.get('/canteens'),
-        api.get('/menu/sopanam')
-      ]);
+      const canteensRes = await api.get('/canteens');
       setCanteens(canteensRes.data);
 
       // Fetch all canteen menus
@@ -95,7 +92,7 @@ export default function MenuManagement() {
         allergens: formData.allergens,
         stock_qty: parseInt(formData.stock_qty),
         category: formData.category,
-        image_url: formData.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+        image_url: formData.image_url,
         veg_type: formData.veg_type,
         prep_time: parseInt(formData.prep_time)
       };
@@ -106,7 +103,7 @@ export default function MenuManagement() {
       fetchData();
       resetForm();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to add item');
+      toast.error(getErrorMessage(error, 'Failed to add item'));
     } finally {
       setLoading(false);
     }
@@ -168,7 +165,7 @@ export default function MenuManagement() {
       fetchData();
       resetForm();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to update item');
+      toast.error(getErrorMessage(error, 'Failed to update item'));
     } finally {
       setLoading(false);
     }

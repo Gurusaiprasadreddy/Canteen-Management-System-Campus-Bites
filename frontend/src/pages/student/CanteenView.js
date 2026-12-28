@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import api from '@/utils/api';
 import { getAuth } from '@/utils/auth';
-import { addToCart, getCartItemCount } from '@/utils/cart';
+import { addToCartWithConfirm, getCartItemCount } from '@/utils/cart';
+import { getImageUrl } from '@/utils/config';
 import { toast } from 'sonner';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import EmptyState from '@/components/EmptyState';
@@ -157,18 +158,9 @@ export default function CanteenView() {
       toast.error('This item is unavailable (Out of Stock)');
       return;
     }
-    addToCart(item, 1);
+    if (!addToCartWithConfirm(item)) return;
     setCartCount(getCartItemCount());
     toast.success(`${item.name} added to cart!`);
-  };
-
-  const getOptimizedImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http')) return url;
-
-    // Construct full URL using the API base URL or localhost:8001 fallback
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:8001';
-    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   };
 
   return (
@@ -312,7 +304,7 @@ export default function CanteenView() {
                   <div className="h-48 overflow-hidden bg-gradient-to-br from-orange-100 to-amber-100 flex items-center justify-center relative group">
                     {item.image_url ? (
                       <img
-                        src={getOptimizedImageUrl(item.image_url)}
+                        src={getImageUrl(item.image_url)}
                         alt={item.name}
                         loading="lazy"
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

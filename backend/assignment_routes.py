@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from typing import List, Optional
 
@@ -32,8 +32,9 @@ class AssignmentOrder(BaseModel):
     id: str
     studentId: str
     menuItemId: str
-    quantity: int
+    quantity: int = Field(ge=1)
     status: str  # Pending / Preparing / Ready / Completed
+    instructions: str = ""
 
 class AssignmentProteinGoal(BaseModel):
     id: str

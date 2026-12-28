@@ -1,16 +1,16 @@
 import { io } from 'socket.io-client';
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from './config';
 
 let socket = null;
 
 export const initializeSocket = () => {
   if (!socket) {
     socket = io(BACKEND_URL, {
+      // Read on every (re)connect, so the server knows who is asking
+      auth: (cb) => cb({ token: localStorage.getItem('token') }),
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 5
+      reconnectionDelay: 1000
     });
 
     socket.on('connect', () => {

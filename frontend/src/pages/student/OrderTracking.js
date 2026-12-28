@@ -28,6 +28,7 @@ export default function OrderTracking() {
 
     // If already connected, join room immediately
     if (socket.connected) {
+      setIsConnected(true);
       joinRoom(user.user_id);
     }
 

@@ -1,14 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Utensils, CheckCircle, Clock, LogOut, Wifi, AlertTriangle, Search, TrendingUp, X, Check, Brain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import api from '@/utils/api';
+import api, { getErrorMessage } from '@/utils/api';
 import { getAuth, clearAuth } from '@/utils/auth';
 import { getSocket, joinRoom, leaveRoom } from '@/utils/socket';
 import { toast } from 'sonner';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export default function CrewDashboard() {
@@ -25,8 +24,9 @@ export default function CrewDashboard() {
   const [stats, setStats] = useState({ completed_today: 0, avg_prep_time: 0 });
   const [lastUpdated, setLastUpdated] = useState(new Date());
 
-  // Added for canteen selection
+  // Starts on the crew member's own canteen; they can switch to any other
   const [selectedCanteen, setSelectedCanteen] = useState(user?.canteen_id || 'sopanam');
+  const activeCanteen = useRef(selectedCanteen); // Ignores replies for a canteen we already left
   const [canteens, setCanteens] = useState([]);
 
   useEffect(() => {
@@ -112,10 +112,20 @@ export default function CrewDashboard() {
 
   }, [user?.user_id, navigate, selectedCanteen]); // Added selectedCanteen dependency
 
+  const handleCanteenChange = (canteenId) => {
+    activeCanteen.current = canteenId;
+    setOrders([]);
+    setPriorityOrders([]);
+    setStats({ completed_today: 0, avg_prep_time: 0 });
+    setVerificationResult(null);
+    setSelectedCanteen(canteenId);
+  };
+
   const fetchOrders = async () => {
     try {
       const canteenId = selectedCanteen;
       const response = await api.get(`/orders/recent/${canteenId}`); // Updated endpoint
+      if (canteenId !== activeCanteen.current) return;
       setOrders(response.data);
       setLoading(false);
     } catch (error) {
@@ -129,6 +139,7 @@ export default function CrewDashboard() {
     try {
       const canteenId = selectedCanteen;
       const response = await api.get(`/orders/alerts/${canteenId}`);
+      if (canteenId !== activeCanteen.current) return;
       setPriorityOrders(response.data.priority_orders || []);
     } catch (error) {
       console.error('Failed to load priority orders:', error);
@@ -140,6 +151,7 @@ export default function CrewDashboard() {
     try {
       const canteenId = selectedCanteen;
       const response = await api.get(`/orders/stats/${canteenId}`);
+      if (canteenId !== activeCanteen.current) return;
       setStats(response.data);
     } catch (error) {
       console.error("Failed to load stats:", error);
@@ -154,7 +166,8 @@ export default function CrewDashboard() {
       fetchPriorityOrders();
       fetchStats();
     } catch (error) {
-      toast.error('Failed to update order');
+      toast.error(getErrorMessage(error, 'Failed to update order'));
+      fetchOrders();
     }
   };
 
@@ -180,7 +193,7 @@ export default function CrewDashboard() {
       }
 
       // Attempt 1: Verify token directly
-      const response = await api.post('/orders/verify-token', { token: tokenToVerify });
+      const response = await api.post('/orders/verify-token', { token: tokenToVerify, canteen_id: selectedCanteen });
       const order = response.data;
 
       if (order.status === 'READY') {
@@ -214,9 +227,9 @@ export default function CrewDashboard() {
       // Or better, handle the error gracefully
       setVerificationResult({
         success: false,
-        message: 'Invalid token or order not found'
+        message: getErrorMessage(error, 'Invalid token or order not found')
       });
-      toast.error('❌ Invalid token');
+      toast.error(getErrorMessage(error, 'Invalid token'));
     } finally {
       setVerifyingToken(false);
     }
@@ -257,21 +270,17 @@ export default function CrewDashboard() {
               <Utensils className="w-6 h-6 text-blue-600" />
               <span className="text-xl font-bold text-blue-600">Crew Dashboard</span>
 
-              {/* Canteen Selector */}
-              <div className="ml-4 w-[200px]">
-                <Select value={selectedCanteen} onValueChange={setSelectedCanteen}>
-                  <SelectTrigger className="w-full bg-white border-blue-200">
-                    <SelectValue placeholder="Select Canteen" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {canteens.map((canteen) => (
-                      <SelectItem key={canteen.canteen_id} value={canteen.canteen_id}>
-                        {canteen.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <select
+                value={selectedCanteen}
+                onChange={(e) => handleCanteenChange(e.target.value)}
+                aria-label="Select canteen"
+                data-testid="canteen-select"
+                className="ml-4 px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-sm font-medium text-blue-700"
+              >
+                {(canteens.length > 0 ? canteens : [{ canteen_id: selectedCanteen, name: selectedCanteen }]).map((c) => (
+                  <option key={c.canteen_id} value={c.canteen_id}>{c.name}</option>
+                ))}
+              </select>
 
               <div className="flex items-center gap-2 ml-4">
                 <div className="relative">
@@ -319,11 +328,11 @@ export default function CrewDashboard() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-blue-100">Avg Prep Time:</span>
-                  <span className="font-bold">{stats.avg_prep_time} min</span>
+                  <span className="font-bold">{stats.avg_prep_time ? `${stats.avg_prep_time} min` : '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-blue-100">Current Queue:</span>
-                  <span className="font-bold">{orders.length}</span>
+                  <span className="font-bold">{orders.filter(o => !['COMPLETED', 'CANCELLED'].includes(o.status)).length}</span>
                 </div>
               </div>
             </motion.div>
@@ -473,6 +482,13 @@ export default function CrewDashboard() {
             All ({orders.length})
           </Button>
           <Button
+            variant={filter === 'requested' ? 'default' : 'outline'}
+            onClick={() => setFilter('requested')}
+            className={filter === 'requested' ? 'bg-blue-600' : ''}
+          >
+            Requested ({orders.filter(o => o.status === 'REQUESTED').length})
+          </Button>
+          <Button
             variant={filter === 'preparing' ? 'default' : 'outline'}
             onClick={() => setFilter('preparing')}
             className={filter === 'preparing' ? 'bg-orange-600' : ''}
@@ -526,8 +542,8 @@ export default function CrewDashboard() {
                   <div className="flex justify-between items-start mb-4">
                     <div>
                       <h3 className="text-2xl font-mono font-bold text-blue-600">#{order.token_number}</h3>
-                      <p className="text-sm text-gray-600">{new Date(order.created_at).toLocaleTimeString()}</p>
-                      {waitingTime > 0 && !priority && (
+                      <p className="text-sm text-gray-600">{new Date(order.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
+                      {waitingTime > 0 && !priority && !['COMPLETED', 'CANCELLED'].includes(order.status) && (
                         <p className="text-xs text-gray-500">Waiting: {waitingTime} min{waitingTime > 1 ? 's' : ''}</p>
                       )}
                     </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import api, { getErrorMessage } from '@/utils/api';
 
 const ProteinGoalForm = () => {
     const [formData, setFormData] = useState({
@@ -14,9 +15,8 @@ const ProteinGoalForm = () => {
     const [errorMsg, setErrorMsg] = useState('');
 
     useEffect(() => {
-        fetch('http://localhost:8001/api/assignment/protein-goals')
-            .then(res => res.json())
-            .then(data => {
+        api.get('/assignment/protein-goals')
+            .then(({ data }) => {
                 setGoals(data);
                 setDisplayedGoals(data);
             })
@@ -38,19 +38,7 @@ const ProteinGoalForm = () => {
                 const newId = formData.id || Date.now().toString();
                 const newGoal = { ...formData, id: newId };
 
-                const res = await fetch('http://localhost:8001/api/assignment/protein-goals', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(newGoal)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error inserting goal");
-                    return;
-                }
-
-                const created = await res.json();
+                const { data: created } = await api.post('/assignment/protein-goals', newGoal);
                 const updated = [...goals, created];
                 setGoals(updated);
                 setDisplayedGoals(updated);
@@ -62,19 +50,7 @@ const ProteinGoalForm = () => {
                 const newId = formData.id || targetId;
                 const updatedGoal = { ...formData, id: newId };
 
-                const res = await fetch(`http://localhost:8001/api/assignment/protein-goals/${targetId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(updatedGoal)
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error updating goal");
-                    return;
-                }
-
-                const returned = await res.json();
+                const { data: returned } = await api.put(`/assignment/protein-goals/${targetId}`, updatedGoal);
                 const updated = goals.map(g => g.id === targetId ? returned : g);
                 setGoals(updated);
                 setDisplayedGoals(updated);
@@ -82,15 +58,7 @@ const ProteinGoalForm = () => {
                 setFormData({ id: '', targetProtein: '', budgetLimit: '' });
 
             } else if (action === 'delete') {
-                const res = await fetch(`http://localhost:8001/api/assignment/protein-goals/${formData.id}`, {
-                    method: 'DELETE'
-                });
-
-                if (!res.ok) {
-                    const errData = await res.json();
-                    setErrorMsg(errData.detail || "Error deleting goal");
-                    return;
-                }
+                await api.delete(`/assignment/protein-goals/${formData.id}`);
 
                 const remaining = goals.filter(g => g.id !== formData.id);
                 setGoals(remaining);
@@ -108,15 +76,12 @@ const ProteinGoalForm = () => {
                 }
 
             } else if (action === 'display') {
-                const res = await fetch('http://localhost:8001/api/assignment/protein-goals');
-                if (res.ok) {
-                    const data = await res.json();
-                    setGoals(data);
-                    setDisplayedGoals(data);
-                }
+                const { data } = await api.get('/assignment/protein-goals');
+                setGoals(data);
+                setDisplayedGoals(data);
             }
         } catch (err) {
-            setErrorMsg(`Network error: ${err.message}`);
+            setErrorMsg(getErrorMessage(err));
         }
     };
 

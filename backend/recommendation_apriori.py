@@ -42,7 +42,9 @@ def _run_apriori(orders: List[List[str]], min_support: float, min_confidence: fl
         return frequent_itemsets, None
 
     # Generate association rules
-    rules = association_rules(frequent_itemsets, metric="confidence", min_threshold=min_confidence)
+    rules = association_rules(
+        frequent_itemsets, metric="confidence", min_threshold=min_confidence, num_itemsets=len(orders)
+    )
     return frequent_itemsets, rules
 
 
@@ -115,7 +117,8 @@ def get_frequent_combos(
 
     Returns:
         List of dicts: [{"item1": str, "item2": str, "frequency_pct": float,
-                          "confidence": float, "lift": float}]
+                          "frequency": int, "confidence": float (percent),
+                          "lift": float, "suggestion": str}]
     """
     _, rules = _run_apriori(orders, min_support, min_confidence)
     if rules is None or rules.empty:
@@ -141,8 +144,10 @@ def get_frequent_combos(
                     "item1": ants[0],
                     "item2": cons[0],
                     "frequency_pct": round(float(rule["support"]) * 100, 1),
-                    "confidence": round(float(rule["confidence"]), 3),
+                    "frequency": round(float(rule["support"]) * len(orders)),
+                    "confidence": round(float(rule["confidence"]) * 100, 1),
                     "lift": round(float(rule["lift"]), 3),
+                    "suggestion": f"Offer {ants[0]} + {cons[0]} as a combo",
                 })
                 if len(combos) >= top_n:
                     break

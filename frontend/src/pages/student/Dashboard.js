@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import api from '@/utils/api';
 import { getAuth, clearAuth } from '@/utils/auth';
 import { getCartItemCount } from '@/utils/cart';
+import { getImageUrl } from '@/utils/config';
 import { toast } from 'sonner';
 
 export default function StudentDashboard() {
@@ -175,7 +176,7 @@ export default function StudentDashboard() {
                 >
                   <div className="h-48 overflow-hidden">
                     <img
-                      src={canteen.image_url?.startsWith('http') ? canteen.image_url : `${process.env.REACT_APP_API_URL?.replace('/api', '') || 'http://localhost:8001'}${canteen.image_url?.startsWith('/') ? '' : '/'}${canteen.image_url}`}
+                      src={getImageUrl(canteen.image_url)}
                       alt={canteen.name}
                       className="w-full h-full object-cover"
                     />

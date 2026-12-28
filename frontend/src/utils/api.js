@@ -1,9 +1,8 @@
 import axios from 'axios';
-
-const API_BASE_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+import { BACKEND_URL } from './config';
 
 const api = axios.create({
-  baseURL: `${API_BASE_URL}/api`,
+  baseURL: `${BACKEND_URL}/api`,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -37,5 +36,14 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Readable message from a failed request (validation errors arrive as a list)
+export const getErrorMessage = (error, fallback) => {
+  const detail = error.response?.data?.detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => `${d.loc?.[d.loc.length - 1]}: ${d.msg}`).join(', ');
+  }
+  return detail || fallback || error.message;
+};
 
 export default api;

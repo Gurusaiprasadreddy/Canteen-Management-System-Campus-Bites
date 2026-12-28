@@ -1,8 +1,10 @@
 // Auth utility functions
+import { disconnectSocket } from './socket';
 
 export const setAuth = (token, user) => {
   localStorage.setItem('token', token);
   localStorage.setItem('user', JSON.stringify(user));
+  disconnectSocket(); // The next page reconnects as this user
 };
 
 export const getAuth = () => {
@@ -17,6 +19,7 @@ export const getAuth = () => {
 export const clearAuth = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  disconnectSocket();
 };
 
 export const isAuthenticated = () => {

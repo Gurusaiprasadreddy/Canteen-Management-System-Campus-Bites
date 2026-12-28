@@ -4,8 +4,20 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import HTTPException, Cookie, Header
 import os
+import secrets
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret')
+# Values that have been published (code default, README example), so anyone could forge a login
+INSECURE_SECRETS = {'', 'default_secret', 'your-super-secret-key-here'}
+
+def jwt_secret() -> str:
+    secret = os.environ.get('JWT_SECRET', '').strip()
+    if secret in INSECURE_SECRETS:
+        raise RuntimeError(
+            "JWT_SECRET is missing or uses the public example value. Generate one with: "
+            'python -c "import secrets; print(secrets.token_hex(32))"'
+        )
+    return secret
+
 JWT_ALGORITHM = 'HS256'
 
 def hash_password(password: str) -> str:
@@ -14,8 +26,10 @@ def hash_password(password: str) -> str:
     salt = bcrypt.gensalt(rounds=10)
     return bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
 
-def verify_password(password: str, password_hash: str) -> bool:
+def verify_password(password: str, password_hash: Optional[str]) -> bool:
     """Verify a password against its hash"""
+    if not password_hash:
+        return False
     return bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8'))
 
 def create_jwt_token(user_id: str, role: str, canteen_id: Optional[str] = None) -> str:
@@ -27,12 +41,12 @@ def create_jwt_token(user_id: str, role: str, canteen_id: Optional[str] = None) 
     }
     if canteen_id:
         payload['canteen_id'] = canteen_id
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return jwt.encode(payload, jwt_secret(), algorithm=JWT_ALGORITHM)
 
 def verify_jwt_token(token: str) -> dict:
     """Verify and decode a JWT token"""
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, jwt_secret(), algorithms=[JWT_ALGORITHM])
         return payload
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
@@ -43,20 +57,10 @@ def get_current_user(authorization: Optional[str] = Header(None), session_token:
     """Get current user from JWT token (from cookie or Authorization header)"""
     token = None
     
-    token = None
-    
     # 1. Prioritize Authorization header (Explicit API usage)
     if authorization and authorization.startswith('Bearer '):
         token = authorization.replace('Bearer ', '')
-        try:
-            return verify_jwt_token(token)
-        except HTTPException:
-            # If header token invalid, perform fallthrough or raise immediately? 
-            # Usually if header is provided but invalid, we should fail. 
-            # But adhering to original logic "try one then other", let's fail here if header is bad?
-            # Actually, standard behavior: if Header provided, use it. 
-            # Re-raising exception from verify_jwt_token
-            raise
+        return verify_jwt_token(token)
 
     # 2. Fallback to validate token from cookie
     if session_token:
@@ -70,5 +74,4 @@ def get_current_user(authorization: Optional[str] = Header(None), session_token:
 
 def generate_token_number() -> int:
     """Generate a 7-digit token number"""
-    import random
-    return random.randint(1000000, 9999999)
+    return secrets.randbelow(9000000) + 1000000
